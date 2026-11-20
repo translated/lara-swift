@@ -48,6 +48,9 @@ public enum TranslationMetadata {
 
 public struct TranslateOptions {
     public var sourceHint: String?
+    /// If true, require support for exact source and target language variants (e.g. en-AU);
+    /// otherwise, base language support (e.g. en) is sufficient.
+    public var strictLanguages: Bool?
     public var adaptTo: [String]?
     public var glossaries: [String]?
     public var instructions: [String]?
@@ -96,8 +99,10 @@ public struct TranslateOptions {
                 profanitiesHandling: ProfanitiesHandling? = nil,
                 styleguideId: String? = nil,
                 styleguideReasoning: Bool? = nil,
-                styleguideExplanationLanguage: String? = nil) {
+                styleguideExplanationLanguage: String? = nil,
+                strictLanguages: Bool? = nil) {
         self.sourceHint = sourceHint
+        self.strictLanguages = strictLanguages
         self.adaptTo = adaptTo
         self.glossaries = glossaries
         self.instructions = instructions
@@ -145,7 +150,8 @@ public struct TranslateOptions {
                 profanitiesHandling: ProfanitiesHandling? = nil,
                 styleguideId: String? = nil,
                 styleguideReasoning: Bool? = nil,
-                styleguideExplanationLanguage: String? = nil) {
+                styleguideExplanationLanguage: String? = nil,
+                strictLanguages: Bool? = nil) {
         self.init(sourceHint: sourceHint,
                   adaptTo: adaptTo,
                   glossaries: glossaries,
@@ -167,13 +173,17 @@ public struct TranslateOptions {
                   profanitiesHandling: profanitiesHandling,
                   styleguideId: styleguideId,
                   styleguideReasoning: styleguideReasoning,
-                  styleguideExplanationLanguage: styleguideExplanationLanguage)
+                  styleguideExplanationLanguage: styleguideExplanationLanguage,
+                  strictLanguages: strictLanguages)
         self.multiline = multiline
     }
 
     public func toParams() -> [String: Any] {
         var params = [String: Any]()
 
+        if let strictLanguages = self.strictLanguages {
+            params["strict_languages"] = strictLanguages
+        }
         if let sourceHint = self.sourceHint {
             params["source_hint"] = sourceHint
         }

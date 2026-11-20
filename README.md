@@ -776,7 +776,10 @@ let options = TranslateOptions(
     profanitiesHandling: .detect                          // How to handle profanities: .detect, .hide, or .avoid
     styleguideId: "stg_id",                               // Styleguide ID to apply
     styleguideReasoning: true,                            // Enable styleguide change reasoning
-    styleguideExplanationLanguage: "en-US"                // Language for change explanations
+    styleguideExplanationLanguage: "en-US",               // Language for change explanations
+    strictLanguages: nil                                  // If true, require support for exact source and target
+                                                          // language variants (e.g. en-AU); otherwise, base
+                                                          // language support (e.g. en) is sufficient.
 )
 ```
 

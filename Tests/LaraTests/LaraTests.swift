@@ -147,3 +147,20 @@ func omittedReasoningEffort() {
     #expect(TranslateOptions().toParams()["effort"] == nil)
     #expect(TranslateOptions(reasoning: true).toParams()["effort"] == nil)
 }
+
+@Test(arguments: [true, false])
+func strictLanguagesParameters(value: Bool) throws {
+    let params = TranslateOptions(strictLanguages: value).toParams()
+    let data = try JSONSerialization.data(withJSONObject: params)
+    let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(json["strict_languages"] as? Bool == value)
+    #expect(TranslateOptions(multiline: nil, strictLanguages: value).toParams()["strict_languages"] as? Bool == value)
+}
+
+@Test
+func omittedStrictLanguages() {
+    #expect(TranslateOptions().strictLanguages == nil)
+    #expect(TranslateOptions().toParams()["strict_languages"] == nil)
+    #expect(TranslateOptions(strictLanguages: nil).toParams()["strict_languages"] == nil)
+    #expect(TranslateOptions(multiline: nil).toParams()["strict_languages"] == nil)
+}
