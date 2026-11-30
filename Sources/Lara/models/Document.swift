@@ -18,16 +18,21 @@ public struct DocumentUploadOptions: Codable {
 
     public var noTrace: Bool?
 
+    public var styleguideId: String?
+    public var styleguideExplanationLanguage: String?
     public var style: TranslationStyle?
 
     public var password: String?
 
     public var extractionParams: DocumentExtractionParams?
 
-    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil, password: String? = nil, extractionParams: DocumentExtractionParams? = nil) {
+    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil, password: String? = nil, extractionParams: DocumentExtractionParams? = nil,
+                styleguideId: String? = nil, styleguideExplanationLanguage: String? = nil) {
         self.adaptTo = adaptTo
         self.glossaries = glossaries
         self.noTrace = noTrace
+        self.styleguideId = styleguideId
+        self.styleguideExplanationLanguage = styleguideExplanationLanguage
         self.style = style
         self.password = password
         self.extractionParams = extractionParams
@@ -38,6 +43,8 @@ public struct DocumentUploadOptions: Codable {
         case glossaries
         case noTrace = "no_trace"
         case style
+        case styleguideId = "styleguide_id"
+        case styleguideExplanationLanguage = "styleguide_explanation_language"
         case password
     }
 
@@ -52,6 +59,12 @@ public struct DocumentUploadOptions: Codable {
             params["glossaries"] = glossaries
         }
 
+        if let styleguideId {
+            params["styleguide_id"] = styleguideId
+        }
+        if let styleguideExplanationLanguage {
+            params["styleguide_explanation_language"] = styleguideExplanationLanguage
+        }
         if let style = style {
             params["style"] = style.rawValue
         }
@@ -72,12 +85,17 @@ public struct DocumentOptions: Codable {
     public var adaptTo: [String]?
     public var glossaries: [String]?
     public var noTrace: Bool?
+    public var styleguideId: String?
+    public var styleguideExplanationLanguage: String?
     public var style: TranslationStyle?
 
-    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil) {
+    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil,
+                styleguideId: String? = nil, styleguideExplanationLanguage: String? = nil) {
         self.adaptTo = adaptTo
         self.glossaries = glossaries
         self.noTrace = noTrace
+        self.styleguideId = styleguideId
+        self.styleguideExplanationLanguage = styleguideExplanationLanguage
         self.style = style
     }
 
@@ -86,6 +104,8 @@ public struct DocumentOptions: Codable {
         case glossaries
         case noTrace = "no_trace"
         case style
+        case styleguideId = "styleguide_id"
+        case styleguideExplanationLanguage = "styleguide_explanation_language"
     }
 }
 
@@ -116,6 +136,8 @@ public struct DocumentTranslateOptions {
 
     public var noTrace: Bool?
 
+    public var styleguideId: String?
+    public var styleguideExplanationLanguage: String?
     public var style: TranslationStyle?
 
     public var outputFormat: String?
@@ -124,10 +146,13 @@ public struct DocumentTranslateOptions {
 
     public var extractionParams: DocumentExtractionParams?
 
-    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil, outputFormat: String? = nil, password: String? = nil, extractionParams: DocumentExtractionParams? = nil) {
+    public init(adaptTo: [String]? = nil, glossaries: [String]? = nil, noTrace: Bool? = nil, style: TranslationStyle? = nil, outputFormat: String? = nil, password: String? = nil, extractionParams: DocumentExtractionParams? = nil,
+                styleguideId: String? = nil, styleguideExplanationLanguage: String? = nil) {
         self.adaptTo = adaptTo
         self.glossaries = glossaries
         self.noTrace = noTrace
+        self.styleguideId = styleguideId
+        self.styleguideExplanationLanguage = styleguideExplanationLanguage
         self.style = style
         self.outputFormat = outputFormat
         self.password = password

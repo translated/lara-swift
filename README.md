@@ -90,6 +90,7 @@ swift run text_translation.swift
   - Basic document translation
   - Advanced options with memories and glossaries
   - Step-by-step translation with status monitoring
+  - Document translation with a styleguide and its change report
 
 ```bash
 cd examples
@@ -348,6 +349,29 @@ let status = try await lara.documents.status(id: documentId)
 #### Download translated document
 ```swift
 let downloadedData = try await lara.documents.download(id: documentId)
+```
+
+#### Document styleguides
+
+Pass a styleguide ID when uploading or translating a document. The optional explanation language controls the language used to describe edits. To try this with the document translation example, set `LARA_STYLEGUIDE_ID` to your styleguide ID.
+
+```swift
+let options = DocumentUploadOptions(styleguideId: styleguideId, styleguideExplanationLanguage: "en")
+let document = try await lara.documents.upload(
+    data: Data(contentsOf: URL(fileURLWithPath: "hello.txt")),
+    filename: "hello.txt", source: "en", target: "it", options: options
+)
+```
+
+Once the document is translated, use the report method with just the document ID to retrieve changes by segment index. Enable verbose mode to include available memory and glossary matches for each translation block.
+
+```swift
+let report = try await lara.documents.getStyleguideReport(id: document.id, verbose: true)
+for segment in report.values {
+    for change in segment.styleguideResults?.changes ?? [] {
+        print("\(change.originalTranslation) -> \(change.refinedTranslation) (\(change.explanation))")
+    }
+}
 ```
 
 ### 🖼️ Image Translation

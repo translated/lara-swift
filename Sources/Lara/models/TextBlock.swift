@@ -9,6 +9,12 @@ public class TextBlock: Codable {
         self.translatable = translatable
     }
 
+    public required init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        text = try fields.decode(String.self, forKey: .text)
+        translatable = try fields.decodeIfPresent(Bool.self, forKey: .translatable) ?? true
+    }
+
     /// Returns the dictionary representation used for API calls
     public var apiRepresentation: [String: Any] {
         ["text": text, "translatable": translatable]

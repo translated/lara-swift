@@ -164,3 +164,41 @@ func omittedStrictLanguages() {
     #expect(TranslateOptions(strictLanguages: nil).toParams()["strict_languages"] == nil)
     #expect(TranslateOptions(multiline: nil).toParams()["strict_languages"] == nil)
 }
+
+@Test
+func documentStyleguideOptions() {
+    let options = DocumentUploadOptions(styleguideId: "stg_1", styleguideExplanationLanguage: "en")
+    #expect(options.toParams()["styleguide_id"] as? String == "stg_1")
+    #expect(options.toParams()["styleguide_explanation_language"] as? String == "en")
+    #expect(DocumentUploadOptions().toParams()["styleguide_id"] == nil)
+}
+
+@Test
+func documentStyleguideSegments() throws {
+    let data = Data("""
+    {
+        "2": {
+            "content_type": "text/plain", "source_language": "en", "translation": [{"text":"Salve"}],
+            "styleguide_results": {
+                "original_translation": [{"text":"Ciao"}],
+                "changes": [{"original_translation":"Ciao","refined_translation":"Salve","explanation":"Formal greeting"}]
+            },
+            "adapted_to_matches": [[{"memory":"mem_1","language":["en","it"],"sentence":"Hello","translation":"Ciao","score":0.9}]],
+            "glossaries_matches": [[]]
+        },
+        "7": {
+            "content_type": "text/plain", "source_language": "en", "translation": [{"text":"Ciao"}],
+            "warnings": {"prosa":{"applied":false,"error":{"status_code":503,"message":"Unavailable"}}}
+        }
+    }
+    """.utf8)
+    let report = try APIJSONDecoder.decode([Int: DocumentStyleguideSegment].self, from: data)
+    let segment = try #require(report[2])
+    #expect(segment.translation.first?.text == "Salve")
+    #expect(segment.styleguideResults?.originalTranslation.first?.translatable == true)
+    #expect(segment.styleguideResults?.changes.first?.explanation == "Formal greeting")
+    #expect(segment.adaptedToMatches?.first?.first?.score == 0.9)
+    #expect(segment.glossariesMatches?.first?.isEmpty == true)
+    #expect(report[7]?.styleguideResults == nil)
+    #expect(report[7]?.warnings?.prosa?.error.statusCode == 503)
+}

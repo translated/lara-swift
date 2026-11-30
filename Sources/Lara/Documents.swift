@@ -35,8 +35,7 @@ public class Documents {
         let uploadUrlParams: [String: Any] = ["filename": filename]
 
         let response = try await client.get(path: "/v2/documents/upload-url", params: uploadUrlParams)
-        let api = try response.decoded(as: ApiResponse<S3UploadParams>.self)
-        let uploadParams = api.content
+        let uploadParams = try response.documentTransfer(S3UploadParams.self)
 
         // Step 2: Upload file to S3
         try await withCheckedThrowingContinuation { continuation in
@@ -69,6 +68,13 @@ public class Documents {
         return try result.decoded(as: Document.self)
     }
 
+    public func getStyleguideReport(id: String, verbose: Bool = false) async throws -> [Int: DocumentStyleguideSegment] {
+        let response = try await client.get(
+            path: "/v2/documents/\(id)/styleguide-report", params: verbose ? ["verbose": "true"] : nil
+        )
+        return try response.decoded(as: [Int: DocumentStyleguideSegment].self)
+    }
+
     /// Download a translated document
     /// - Parameters:
     ///   - id: Document ID
@@ -82,11 +88,11 @@ public class Documents {
         let params = options?.toParams() ?? [:]
 
         let response = try await client.get(path: "/v2/documents/\(id)/download-url", params: params)
-        let api = try response.decoded(as: ApiResponse<DownloadUrlResponse>.self)
+        let transfer = try response.documentTransfer(DownloadUrlResponse.self)
 
         // Download from S3
         return try await withCheckedThrowingContinuation { continuation in
-            self.s3Client.download(url: api.content.url) { result in
+            self.s3Client.download(url: transfer.url) { result in
                 continuation.resume(with: result)
             }
         }
@@ -142,7 +148,9 @@ public class Documents {
             noTrace: options?.noTrace,
             style: options?.style,
             password: options?.password,
-            extractionParams: options?.extractionParams
+            extractionParams: options?.extractionParams,
+            styleguideId: options?.styleguideId,
+            styleguideExplanationLanguage: options?.styleguideExplanationLanguage
         )
 
         // Upload the document
@@ -185,5 +193,14 @@ public class Documents {
 
         let result = try await client.post(path: "/v2/documents", params: params, headers: headers)
         return try result.decoded(as: Document.self)
+    }
+}
+
+private extension ClientResponse {
+    func documentTransfer<T: Codable>(_ type: T.Type) throws -> T {
+        if let payload = try? decoded(as: type) {
+            return payload
+        }
+        return try decoded(as: ApiResponse<T>.self).content
     }
 }

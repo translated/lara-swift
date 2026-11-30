@@ -1,8 +1,8 @@
 public class NGGlossaryMatch: Codable {
-    let glossary: String
-    let language: [String]
-    let term: String
-    let translation: String
+    public let glossary: String
+    public let language: [String]
+    public let term: String
+    public let translation: String
     
     public init(glossary: String, language: [String], term: String, translation: String) {
         self.glossary = glossary

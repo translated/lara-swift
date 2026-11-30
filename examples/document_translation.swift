@@ -7,6 +7,7 @@ import Foundation
 // - Basic document translation
 // - Advanced options with memories and glossaries
 // - Step-by-step translation with status monitoring
+// - Document translation with a styleguide and its change report
 
 func main() async {
     // All examples can use environment variables for credentials:
@@ -116,8 +117,40 @@ func main() async {
     } catch {
         print("❌ Error: \(error.localizedDescription)")
     }
+
+    // Example 4: Document translation with a styleguide and its report
+    guard let styleguideId = ProcessInfo.processInfo.environment["LARA_STYLEGUIDE_ID"], !styleguideId.isEmpty else {
+        print("Set LARA_STYLEGUIDE_ID to run the styleguide example.")
+        return
+    }
+
+    print("=== Document Translation with a Styleguide ===")
+    do {
+        let file = URL(fileURLWithPath: sampleFilePath)
+        let options = DocumentUploadOptions(styleguideId: styleguideId, styleguideExplanationLanguage: "en")
+        var document = try await lara.documents.upload(
+            data: Data(contentsOf: file), filename: file.lastPathComponent,
+            source: "en", target: "it", options: options
+        )
+        let deadline = Date().addingTimeInterval(900)
+        while document.status != .translated {
+            guard document.status != .error, document.status != .paused, Date() < deadline else {
+                print("Document stopped at \(document.status)")
+                return
+            }
+            try await Task.sleep(nanoseconds: 2_000_000_000)
+            document = try await lara.documents.status(id: document.id)
+        }
+
+        let report = try await lara.documents.getStyleguideReport(id: document.id)
+        for (index, segment) in report {
+            for change in segment.styleguideResults?.changes ?? [] {
+                print("Segment \(index): \(change.originalTranslation) -> \(change.refinedTranslation) (\(change.explanation))")
+            }
+        }
+    } catch {
+        print("Error in styleguide translation: \(error.localizedDescription)")
+    }
 }
 
-Task {
-    await main()
-}
+await main()
