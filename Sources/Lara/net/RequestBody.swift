@@ -15,6 +15,10 @@ public protocol RequestBody {
 public class JsonRequestBody: RequestBody {
     private let bodyData: Data
 
+    internal init(data: Data) {
+        self.bodyData = data
+    }
+
     public init(params: [String: Any]) throws {
         self.bodyData = try JSONSerialization.data(withJSONObject: params)
     }

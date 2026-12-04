@@ -13,6 +13,9 @@ public class APIJSONDecoder {
     }()
 
     public static func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+        if type is any EvaluateJSONDecodable.Type {
+            return try EvaluateJSON.decode(type, from: data)
+        }
         return try sharedDecoder.decode(type, from: data)
     }
 

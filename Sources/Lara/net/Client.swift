@@ -14,6 +14,7 @@ public class Client {
 
     public let connectionTimeout: TimeInterval
     public let readTimeout: TimeInterval
+    private let options: ClientOptions
     private let sessionId: String?
     internal var extraHeaders: [String: String] = [:]
 
@@ -26,6 +27,7 @@ public class Client {
         self.baseUrl = options.serverUrl
         self.connectionTimeout = options.connectionTimeout
         self.readTimeout = options.readTimeout
+        self.options = options
         self.sessionId = options.sessionId
     }
 
@@ -35,6 +37,7 @@ public class Client {
         self.baseUrl = options.serverUrl
         self.connectionTimeout = options.connectionTimeout
         self.readTimeout = options.readTimeout
+        self.options = options
         self.sessionId = options.sessionId
         self.token = authToken.token
         self.refreshToken = authToken.hasRefreshToken ? authToken.refreshToken : nil
@@ -76,6 +79,12 @@ public class Client {
         return try await request(method: "POST", path: path, params: params, files: multipartFiles, headers: headers)
     }
 
+    internal func postEvaluate(body: Data, query: [String: String]?, isBatch: Bool) async throws -> ClientResponse {
+        let timeout = isBatch ? options.batchEvaluateTimeout : options.evaluateTimeout
+        return try await request(method: "POST", path: "/v2/evaluate", params: query, files: nil, headers: nil,
+                                 jsonBody: JsonRequestBody(data: body), timeout: timeout)
+    }
+
     public func put(path: String, params: [String: Any]? = nil, files: [String: Data]? = nil, headers: [String: String]? = nil) async throws -> ClientResponse {
         let multipartFiles = files?.mapValues { data in MultipartFile(filename: UUID().uuidString, data: data) }
         return try await request(method: "PUT", path: path, params: params, files: multipartFiles, headers: headers)
@@ -91,7 +100,7 @@ public class Client {
     }
 
     // MARK: - Core request
-    private func request(method: String, path: String, params: [String: Any]?, files: [String: MultipartFile]?, headers: [String: String]?, isRetry: Bool = false) async throws -> ClientResponse {
+    private func request(method: String, path: String, params: [String: Any]?, files: [String: MultipartFile]?, headers: [String: String]?, jsonBody: JsonRequestBody? = nil, timeout: TimeInterval? = nil, isRetry: Bool = false) async throws -> ClientResponse {
         let token = try await ensureValidToken()
 
         let prunedParams = prune(params)
@@ -102,7 +111,8 @@ public class Client {
         var requestUrl = finalUrl
         let requestBody: RequestBody?
 
-        if method == "GET" {
+        // For GET and pre-encoded JSON requests, params belong in the query string.
+        if method == "GET" || jsonBody != nil {
             if !prunedParams.isEmpty {
                 var components = URLComponents(url: finalUrl, resolvingAgainstBaseURL: false)!
                 var queryItems = components.queryItems ?? []
@@ -113,10 +123,8 @@ public class Client {
                 // Form-style query parsers interpret an unescaped + as a space.
                 components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
                 requestUrl = components.url!
-                requestBody = nil
-            } else {
-                requestBody = nil
             }
+            requestBody = jsonBody
         } else {
             if let files = files, !files.isEmpty {
                 requestBody = MultipartRequestBody(params: prunedParams, files: files)
@@ -127,7 +135,7 @@ public class Client {
             }
         }
 
-        var urlRequest = URLRequest(url: requestUrl, timeoutInterval: connectionTimeout)
+        var urlRequest = URLRequest(url: requestUrl, timeoutInterval: timeout ?? connectionTimeout)
         urlRequest.httpMethod = method
         urlRequest.cachePolicy = .reloadIgnoringLocalCacheData
 
@@ -152,7 +160,7 @@ public class Client {
 
         if response.httpResponse.statusCode == 401 && !isRetry {
             try await refreshOrReauthenticate()
-            return try await request(method: method, path: path, params: params, files: files, headers: headers, isRetry: true)
+            return try await request(method: method, path: path, params: params, files: files, headers: headers, jsonBody: jsonBody, timeout: timeout, isRetry: true)
         }
 
         if !(200..<300).contains(response.httpResponse.statusCode) {

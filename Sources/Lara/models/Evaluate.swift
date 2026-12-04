@@ -1,0 +1,118 @@
+import Foundation
+
+public enum EvaluateReasoningEffort: String, Codable {
+    case low, medium, high
+}
+
+public struct EvaluateSource: Encodable {
+    public struct Model: Encodable {
+        public let translation: String
+
+        public init(translation: String) {
+            self.translation = translation
+        }
+    }
+
+    public let source: String
+    public let sourceLanguage: String
+    public let targetLanguage: String
+    public let models: EvaluateModels<Model>
+    /// Omit to select accessible memories, or pass an empty array to disable memory matches.
+    public var adaptTo: [String]?
+    public var glossaries: [String]?
+    public var styleguideId: String?
+    public var contextDescription: [String]?
+
+    /// For canonically equivalent names, use the modelEntries initializer before building a Swift dictionary.
+    public init(source: String, sourceLanguage: String, targetLanguage: String, models: [String: Model],
+                adaptTo: [String]? = nil, glossaries: [String]? = nil, styleguideId: String? = nil,
+                contextDescription: [String]? = nil) {
+        self.init(source: source, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage,
+                  modelEntries: models.map { ($0.key, $0.value) }, adaptTo: adaptTo, glossaries: glossaries,
+                  styleguideId: styleguideId, contextDescription: contextDescription)
+    }
+
+    /// Use entries when distinct model names can be canonically equivalent Swift strings.
+    public init(source: String, sourceLanguage: String, targetLanguage: String, modelEntries: [(String, Model)],
+                adaptTo: [String]? = nil, glossaries: [String]? = nil, styleguideId: String? = nil,
+                contextDescription: [String]? = nil) {
+        self.source = source
+        self.sourceLanguage = sourceLanguage
+        self.targetLanguage = targetLanguage
+        self.models = EvaluateModels(modelEntries)
+        self.adaptTo = adaptTo
+        self.glossaries = glossaries
+        self.styleguideId = styleguideId
+        self.contextDescription = contextDescription
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case source, models, glossaries
+        case sourceLanguage = "source_language"
+        case targetLanguage = "target_language"
+        case adaptTo = "adapt_to"
+        case styleguideId = "styleguide_id"
+        case contextDescription = "context_description"
+    }
+}
+
+public enum EvaluateVerdict: String, Codable {
+    case pass = "PASS"
+    case fail = "FAIL"
+    case unknown = "UNKNOWN"
+}
+
+public struct EvaluateResult: Codable, EvaluateJSONDecodable {
+    public struct Model: Codable {
+        public let translation: String
+        public let verdict: EvaluateVerdict
+    }
+
+    public let id: String
+    public let source: String
+    public let sourceLanguage: String
+    public let targetLanguage: String
+    public let status: String
+    public let models: EvaluateModels<Model>?
+    public let explanation: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id, source, status, models, explanation
+        case sourceLanguage = "source_language"
+        case targetLanguage = "target_language"
+    }
+}
+
+public struct EvaluateSummary: Codable, EvaluateJSONDecodable {
+    /// Verdict rates range from 0 to 1 and are nil when no sources complete.
+    public struct Rates: Codable {
+        public let passRate: Double?
+        public let failRate: Double?
+        public let unknownRate: Double?
+
+        private enum CodingKeys: String, CodingKey {
+            case passRate = "pass_rate"
+            case failRate = "fail_rate"
+            case unknownRate = "unknown_rate"
+        }
+    }
+
+    public let totalSources: Int
+    public let completedSources: Int
+    public let models: EvaluateModels<Rates>
+
+    private enum CodingKeys: String, CodingKey {
+        case totalSources = "total_sources"
+        case completedSources = "completed_sources"
+        case models
+    }
+}
+
+public struct EvaluateResponse: Codable, EvaluateJSONDecodable {
+    public let results: [EvaluateResult]
+}
+
+public struct EvaluateBatchResponse: Codable, EvaluateJSONDecodable {
+    public let results: [EvaluateResult]
+    public let summary: EvaluateSummary
+}

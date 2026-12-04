@@ -43,6 +43,22 @@ public class Translator {
         laraClient.setExtraHeader(name: name, value: value)
     }
 
+    /// Evaluate named translations for a single source.
+    public func evaluate(source: EvaluateSource, reasoningEffort: EvaluateReasoningEffort? = nil) async throws -> EvaluateResponse {
+        try await evaluate(source, reasoningEffort: reasoningEffort, isBatch: false)
+    }
+
+    /// Evaluate a batch and return benchmark counts and verdict rates.
+    public func evaluate(sources: [EvaluateSource], reasoningEffort: EvaluateReasoningEffort? = nil) async throws -> EvaluateBatchResponse {
+        try await evaluate(sources, reasoningEffort: reasoningEffort, isBatch: true)
+    }
+
+    private func evaluate<Input: Encodable, Result: Codable>(_ input: Input, reasoningEffort: EvaluateReasoningEffort?, isBatch: Bool) async throws -> Result {
+        let query = reasoningEffort.map { ["reasoning_effort": $0.rawValue] }
+        let response = try await laraClient.postEvaluate(body: EvaluateJSON.encode(input), query: query, isBatch: isBatch)
+        return try response.decoded(as: Result.self)
+    }
+
     // MARK: - Text translation
 
     /// Translate single sentence
