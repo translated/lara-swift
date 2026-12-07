@@ -37,9 +37,9 @@ func evaluateDecodesPartialBatchRates() throws {
     {"results":[{"id":"1","source":"Hello","source_language":"en","target_language":"it","status":"completed",
     "translations":{"my_model":{"translation":"Ciao","verdict":"PASS"},"myModel":{"translation":"Salve","verdict":"UNKNOWN"}},
     "explanation":"Greeting"},{"id":"2","source":"Bye","source_language":"en","target_language":"it","status":"fail"}],
-    "summary":{"total_sources":2,"completed_sources":1,"translations":{
-    "my_model":{"pass_rate":1,"fail_rate":0,"unknown_rate":0},
-    "myModel":{"pass_rate":0,"fail_rate":0,"unknown_rate":1}}}}
+    "summary":{"winner":"my_model","winner_confidence":null,"total_sources":2,"completed_sources":1,"translations":{
+    "my_model":{"pass_rate":1,"fail_rate":0,"unknown_rate":0,"margin_of_error":0,"confidence_interval":{"lower":1,"upper":1}},
+    "myModel":{"pass_rate":0,"fail_rate":0,"unknown_rate":1,"margin_of_error":0,"confidence_interval":{"lower":0,"upper":0}}}}}
     """
     let batch = try APIJSONDecoder.decode(EvaluateBatchResponse.self, from: Data(json.utf8))
     #expect(batch.results[0].translations?["my_model"]?.verdict == .pass)
@@ -52,25 +52,56 @@ func evaluateDecodesPartialBatchRates() throws {
     #expect(rates.passRate == 0)
     #expect(rates.failRate == 0)
     #expect(rates.unknownRate == 1)
+    #expect(rates.marginOfError == 0)
+    #expect(rates.confidenceInterval?.lower == 0)
+    #expect(rates.confidenceInterval?.upper == 0)
+    #expect(batch.summary.winner == "my_model")
+    #expect(batch.summary.winnerConfidence == nil)
+
+    let expected = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
+    let encoded = try #require(JSONSerialization.jsonObject(with: EvaluateJSON.encode(batch)) as? NSDictionary)
+    #expect(encoded == expected)
 }
 
 @Test
 func evaluateDecodesAllFailedBatch() throws {
     let json = """
     {"results":[{"id":"1","source":"Hi","source_language":"en","target_language":"it","status":"fail"}],
-    "summary":{"total_sources":1,"completed_sources":0,"translations":{
-    "my_model":{"pass_rate":null,"fail_rate":null,"unknown_rate":null},
-    "myModel":{"pass_rate":null,"fail_rate":null,"unknown_rate":null}}}}
+    "summary":{"winner":null,"winner_confidence":null,"total_sources":1,"completed_sources":0,"translations":{
+    "my_model":{"pass_rate":null,"fail_rate":null,"unknown_rate":null,"margin_of_error":null,"confidence_interval":null},
+    "myModel":{"pass_rate":null,"fail_rate":null,"unknown_rate":null,"margin_of_error":null,"confidence_interval":null}}}}
     """
     let batch = try EvaluateJSON.decode(EvaluateBatchResponse.self, from: Data(json.utf8))
     #expect(batch.results[0].translations == nil)
+    #expect(batch.summary.winner == nil)
+    #expect(batch.summary.winnerConfidence == nil)
     #expect(batch.summary.completedSources == 0)
     #expect(batch.summary.translations.count == 2)
     for (_, rates) in batch.summary.translations {
         #expect(rates.passRate == nil)
         #expect(rates.failRate == nil)
         #expect(rates.unknownRate == nil)
+        #expect(rates.marginOfError == nil)
+        #expect(rates.confidenceInterval == nil)
     }
+
+    let expected = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? NSDictionary)
+    let encoded = try #require(JSONSerialization.jsonObject(with: EvaluateJSON.encode(batch)) as? NSDictionary)
+    #expect(encoded == expected)
+}
+
+@Test
+func evaluateRoundTripsSingleCandidateBatchWithoutComparisonFields() throws {
+    let json = """
+    {"results":[{"id":"1","source":"Hi","source_language":"en","target_language":"it","status":"fail"}],
+    "summary":{"total_sources":1,"completed_sources":0,"translations":{
+    "my_model":{"pass_rate":null,"fail_rate":null,"unknown_rate":null,"margin_of_error":null,"confidence_interval":null}}}}
+    """
+    let input = Data(json.utf8)
+    let batch = try EvaluateJSON.decode(EvaluateBatchResponse.self, from: input)
+    let expected = try #require(JSONSerialization.jsonObject(with: input) as? NSDictionary)
+    let encoded = try #require(JSONSerialization.jsonObject(with: EvaluateJSON.encode(batch)) as? NSDictionary)
+    #expect(encoded == expected)
 }
 
 @Test

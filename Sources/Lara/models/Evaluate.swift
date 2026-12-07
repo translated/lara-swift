@@ -95,27 +95,61 @@ public struct EvaluateResult: Codable, EvaluateJSONDecodable {
 }
 
 public struct EvaluateSummary: Codable, EvaluateJSONDecodable {
+    public struct ConfidenceInterval: Codable {
+        public let lower: Double
+        public let upper: Double
+    }
+
     /// Verdict rates range from 0 to 1 and are nil when no sources complete.
     public struct Rates: Codable {
         public let passRate: Double?
         public let failRate: Double?
         public let unknownRate: Double?
+        public let marginOfError: Double?
+        public let confidenceInterval: ConfidenceInterval?
 
         private enum CodingKeys: String, CodingKey {
             case passRate = "pass_rate"
             case failRate = "fail_rate"
             case unknownRate = "unknown_rate"
+            case marginOfError = "margin_of_error"
+            case confidenceInterval = "confidence_interval"
+        }
+
+        public func encode(to encoder: Encoder) throws {
+            var container = encoder.container(keyedBy: CodingKeys.self)
+            try container.encode(passRate, forKey: .passRate)
+            try container.encode(failRate, forKey: .failRate)
+            try container.encode(unknownRate, forKey: .unknownRate)
+            try container.encode(marginOfError, forKey: .marginOfError)
+            try container.encode(confidenceInterval, forKey: .confidenceInterval)
         }
     }
 
+    public let winner: String?
+    /// Z-score for the lead over the runner-up, when defined.
+    public let winnerConfidence: Double?
     public let totalSources: Int
     public let completedSources: Int
     public let translations: EvaluateModels<Rates>
 
     private enum CodingKeys: String, CodingKey {
+        case winner
+        case winnerConfidence = "winner_confidence"
         case totalSources = "total_sources"
         case completedSources = "completed_sources"
         case translations
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        if translations.count > 1 {
+            try container.encode(winner, forKey: .winner)
+            try container.encode(winnerConfidence, forKey: .winnerConfidence)
+        }
+        try container.encode(totalSources, forKey: .totalSources)
+        try container.encode(completedSources, forKey: .completedSources)
+        try container.encode(translations, forKey: .translations)
     }
 }
 
