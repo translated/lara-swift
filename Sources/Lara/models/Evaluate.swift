@@ -16,7 +16,10 @@ public struct EvaluateSource: Encodable {
     public let source: String
     public let sourceLanguage: String
     public let targetLanguage: String
-    public let models: EvaluateModels<Model>
+    public let translations: EvaluateModels<Model>
+    /// Legacy request alias for translations.
+    public var models: EvaluateModels<Model> { translations }
+
     /// Omit to select accessible memories, or pass an empty array to disable memory matches.
     public var adaptTo: [String]?
     public var glossaries: [String]?
@@ -24,12 +27,20 @@ public struct EvaluateSource: Encodable {
     public var contextDescription: [String]?
 
     /// For canonically equivalent names, use the modelEntries initializer before building a Swift dictionary.
+    public init(source: String, sourceLanguage: String, targetLanguage: String, translations: [String: Model],
+                adaptTo: [String]? = nil, glossaries: [String]? = nil, styleguideId: String? = nil,
+                contextDescription: [String]? = nil) {
+        self.init(source: source, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage,
+                  modelEntries: translations.map { ($0.key, $0.value) }, adaptTo: adaptTo, glossaries: glossaries,
+                  styleguideId: styleguideId, contextDescription: contextDescription)
+    }
+
     public init(source: String, sourceLanguage: String, targetLanguage: String, models: [String: Model],
                 adaptTo: [String]? = nil, glossaries: [String]? = nil, styleguideId: String? = nil,
                 contextDescription: [String]? = nil) {
         self.init(source: source, sourceLanguage: sourceLanguage, targetLanguage: targetLanguage,
-                  modelEntries: models.map { ($0.key, $0.value) }, adaptTo: adaptTo, glossaries: glossaries,
-                  styleguideId: styleguideId, contextDescription: contextDescription)
+                  translations: models, adaptTo: adaptTo, glossaries: glossaries, styleguideId: styleguideId,
+                  contextDescription: contextDescription)
     }
 
     /// Use entries when distinct model names can be canonically equivalent Swift strings.
@@ -39,7 +50,7 @@ public struct EvaluateSource: Encodable {
         self.source = source
         self.sourceLanguage = sourceLanguage
         self.targetLanguage = targetLanguage
-        self.models = EvaluateModels(modelEntries)
+        self.translations = EvaluateModels(modelEntries)
         self.adaptTo = adaptTo
         self.glossaries = glossaries
         self.styleguideId = styleguideId
@@ -47,7 +58,7 @@ public struct EvaluateSource: Encodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case source, models, glossaries
+        case source, translations, glossaries
         case sourceLanguage = "source_language"
         case targetLanguage = "target_language"
         case adaptTo = "adapt_to"
@@ -73,11 +84,11 @@ public struct EvaluateResult: Codable, EvaluateJSONDecodable {
     public let sourceLanguage: String
     public let targetLanguage: String
     public let status: String
-    public let models: EvaluateModels<Model>?
+    public let translations: EvaluateModels<Model>?
     public let explanation: String?
 
     private enum CodingKeys: String, CodingKey {
-        case id, source, status, models, explanation
+        case id, source, status, translations, explanation
         case sourceLanguage = "source_language"
         case targetLanguage = "target_language"
     }
@@ -99,12 +110,12 @@ public struct EvaluateSummary: Codable, EvaluateJSONDecodable {
 
     public let totalSources: Int
     public let completedSources: Int
-    public let models: EvaluateModels<Rates>
+    public let translations: EvaluateModels<Rates>
 
     private enum CodingKeys: String, CodingKey {
         case totalSources = "total_sources"
         case completedSources = "completed_sources"
-        case models
+        case translations
     }
 }
 
